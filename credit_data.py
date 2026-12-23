@@ -15,7 +15,7 @@ Predictors (about 150)
 
 Real-time rules (information available at the end of month t)
     * market prices (rates, spreads, equity, VIX, exchange rates) are used as of month t;
-    * macro data and survey/index data are lagged one month for publication;
+    * macro data, survey/index data and the GZ spread as a predictor are lagged one month for publication;
     * quarterly bank data (lending standards, delinquencies) are lagged one full quarter
       after the quarter they describe and carried forward between releases;
     * nothing is ever filled backwards, and missing values are left for the model pipeline,
@@ -134,7 +134,10 @@ def build_dataset(target: str, horizon: int, raw: pathlib.Path = RAW, start: str
         }
     )
     other = OTHER[target]
-    cross = pd.DataFrame({"other_spread": spreads[other], "other_spread_chg": spreads[other].diff()})
+    # The Fed publishes the GZ spread (with the EBP) about a month after the fact, so as a predictor it is
+    # lagged one month like the EBP; Moody's yields are market data and are used as of month t.
+    cross_s = spreads[other].shift(1) if other == "GZ_SPREAD" else spreads[other]
+    cross = pd.DataFrame({"other_spread": cross_s, "other_spread_chg": cross_s.diff()})
     X = pd.concat([own, cross, load_credit_signals(raw), load_fred_md(raw)], axis=1)
     X = X[(X.index >= pd.Timestamp(start)) & (X.index <= s.dropna().index.max())]
     y = (s.shift(-horizon) - s).reindex(X.index)

@@ -6,9 +6,11 @@ Thirteen models, 145 real-time predictors and 32 years of out-of-sample forecast
 
 ## Findings
 
-- **The headline is an artifact.** A lasso explains 27% of next month's change in Moody's Baa spread, and beats the spread's own history by 18% (Diebold–Mariano p < 0.001). But Moody's series is a monthly average, and changes in averages are partly predictable by construction (Working 1960). On the end-of-month spread the same models explain nothing.
+- **The headline is an artifact.** A lasso explains 15% of next month's change in Moody's Baa spread, and the spread's own history alone explains 11%; the lasso's extra 5% over it is not significant (Diebold–Mariano p = 0.15). Moody's series is a monthly average, and changes in averages are partly predictable by construction (Working 1960). On the end-of-month spread the same models explain nothing.
 - **Tradable spreads are close to a random walk.** For the end-of-month Baa spread and the Gilchrist–Zakrajšek spread no model beats the spread's own history; the Model Confidence Set cannot exclude even the random walk.
-- **Momentum pays.** A pre-specified rule that holds Baa credit only when carry outweighs the expected widening, using the spread's own recent changes, raises the Sharpe ratio from 0.39 to 0.66 (p = 0.02) and halves the worst month (−5.4% vs −12.2%), across subperiods and duration assumptions. After 25 bp per switch the Sharpe ratio is 0.47.
+- **Momentum helps before costs.** A pre-specified rule that holds Baa credit only when carry outweighs the expected widening, using the spread's own recent changes, raises the Sharpe ratio from 0.39 to 0.66 (p = 0.02) and halves the worst month (−5.4% vs −12.2%), across subperiods and duration assumptions. After 25 bp per switch the Sharpe ratio is 0.47 and the gain is not significant (p = 0.29).
+
+**Correction, December 2026.** An earlier version reported 27% and a significant lead over the spread's own history. It used the Gilchrist–Zakrajšek spread as a predictor a month before the Federal Reserve publishes it. The lag is now applied and tested; the end-of-month and momentum results before costs did not change.
 
 ## Models
 

@@ -71,3 +71,13 @@ def test_timing_rule_with_random_walk_is_buy_and_hold():
     )
     r = E.credit_timing(fc, "rw")
     assert np.allclose(r.to_numpy(), 2 / 12 - 8 * fc["actual"].to_numpy())
+
+
+def test_gz_spread_as_predictor_waits_for_publication():
+    s = C.load_spreads()["GZ_SPREAD"]
+    X = C.build_dataset("BAA_EOM", 1)["X"]
+    t = pd.Timestamp("2015-06-01")
+    assert X.loc[t, "other_spread"] == pytest.approx(
+        s.loc["2015-05-01"]
+    )  # June's value is not public in June
+    assert X.loc[t, "other_spread_chg"] == pytest.approx(s.loc["2015-05-01"] - s.loc["2015-04-01"])

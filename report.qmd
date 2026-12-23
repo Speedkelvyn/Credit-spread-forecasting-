@@ -1,13 +1,13 @@
 ---
 title: "Forecasting US Credit Spreads with Machine Learning"
 subtitle: "Thirteen models, 145 predictors, 32 years out of sample: what survives"
-description-meta: "Thirteen machine-learning models and 145 real-time predictors tested out of sample on US credit spreads, 1995–2026: a 27% R² turns out to be an averaging artifact, and a momentum rule lifts the Sharpe ratio of credit from 0.39 to 0.66."
+description-meta: "Thirteen machine-learning models and 145 real-time predictors tested out of sample on US credit spreads, 1995–2026: a 15% R² turns out to be an averaging artifact, and a momentum rule lifts the Sharpe ratio of credit from 0.39 to 0.66 before trading costs and 0.47 after."
 author: "Kelvin Afful"
 date: last-modified
 date-format: "D MMMM YYYY"
 output-file: index.html
 abstract: |
-  I forecast changes in US corporate credit spreads one, three and six months ahead with thirteen models, from an autoregression to lasso, random forests, gradient boosting and neural networks, using 145 real-time predictors: the full FRED-MD macro database plus credit-specific signals such as the Federal Reserve's excess bond premium, financial-conditions indexes and bank lending standards. The design was fixed before any result was seen, and every forecast from 1995 to 2026 uses only information available at the time. The headline looks spectacular: the lasso explains 27% of next month's change in Moody's Baa spread. It is an artifact. Moody's series is a monthly average, and changes in averages are partly predictable by construction; on the end-of-month spread the same models explain nothing. What does survive is economic rather than statistical: a simple spread-momentum rule for deciding when to hold credit raises the Sharpe ratio of a corporate-bond position from 0.39 to 0.66 and cuts its worst month from −12% to −5%.
+  I forecast changes in US corporate credit spreads one, three and six months ahead with thirteen models, from an autoregression to lasso, random forests, gradient boosting and neural networks, using 145 real-time predictors: the full FRED-MD macro database plus credit-specific signals such as the Federal Reserve's excess bond premium, financial-conditions indexes and bank lending standards. The design was fixed before any result was seen, and every forecast from 1995 to 2026 uses only information available at the time. The headline looks strong: the lasso explains 15% of next month's change in Moody's Baa spread, and the spread's own history alone explains 11%. It is an artifact. Moody's series is a monthly average, and changes in averages are partly predictable by construction; on the end-of-month spread the same models explain nothing. What does survive is economic rather than statistical: a simple spread-momentum rule for deciding when to hold credit raises the Sharpe ratio of a corporate-bond position from 0.39 to 0.66 and cuts its worst month from −12% to −5%. After trading costs the Sharpe ratio is 0.47, and that gain is not statistically significant.
 format:
   html:
     toc: true
@@ -85,7 +85,7 @@ The design below was fixed before any out-of-sample result was computed. All thi
 
 **Predictors (145).** All 126 series of FRED-MD (McCracken and Ng 2016), transformed to stationarity with the published codes; credit signals (the excess bond premium, Chicago Fed NFCI and ANFCI, St. Louis Fed stress index, VIX, 10y–3m and 10y–2y term spreads, bank lending standards for business loans, business-loan delinquency rates); the target's own level and recent changes; and the other spread.
 
-**Real-time information.** Market prices are used as of the forecast date. Macro data, the excess bond premium and financial-conditions indexes are lagged one month for publication; quarterly bank data are lagged a full quarter. A predictor enters only once it has five years of history in the training window; missing values are imputed, outliers winsorised and predictors standardised using the training window alone.
+**Real-time information.** Market prices are used as of the forecast date. Macro data, the excess bond premium, the GZ spread (when used as a predictor of the Baa spread) and financial-conditions indexes are lagged one month for publication; quarterly bank data are lagged a full quarter. A predictor enters only once it has five years of history in the training window; missing values are imputed, outliers winsorised and predictors standardised using the training window alone.
 
 **Forecasting.** Forecasts are made every month from January 1995 to the end of the data with an expanding window. At forecast date $t$ a model learns only from observations whose $h$-month outcome is already known, so the most recent training row is dated $t-h$. Linear models are re-estimated every month; penalty parameters and the nonlinear models are re-tuned each January.
 
@@ -142,9 +142,9 @@ G = SUM[("GZ_SPREAD", 1)]
 best_eom = LE.drop(index=["rw"])["R²_OS vs RW (%)"].idxmax()
 ```
 
-On the monthly-average Baa spread the results look like gold. The lasso explains `{python} f"{L.loc['lasso', 'R²_OS vs RW (%)']:.1f}"`% of next month's change, beats the AR benchmark by `{python} f"{L.loc['lasso', 'R²_OS vs AR (%)']:.1f}"`% (Diebold–Mariano p = `{python} f"{L.loc['lasso', 'p (DM vs AR)']:.3f}"`), and gets the direction right `{python} f"{L.loc['lasso', 'Hit rate (%)']:.0f}"`% of the time; the random forest and the model averages are close behind, and only the lasso, random forest and the two combinations survive the Model Confidence Set.
+On the monthly-average Baa spread the models look good. The lasso explains `{python} f"{L.loc['lasso', 'R²_OS vs RW (%)']:.1f}"`% of next month's change and gets the direction right `{python} f"{L.loc['lasso', 'Hit rate (%)']:.0f}"`% of the time; the average of the models reaches `{python} f"{L.loc['mean_ml', 'R²_OS vs RW (%)']:.1f}"`%. But the spread's own history alone gets `{python} f"{L.loc['ar', 'R²_OS vs RW (%)']:.1f}"`%, and the lasso's improvement on it, `{python} f"{L.loc['lasso', 'R²_OS vs AR (%)']:.1f}"`%, is not significant (Diebold–Mariano p = `{python} f"{L.loc['lasso', 'p (DM vs AR)']:.2f}"`). No model beats the AR benchmark significantly, and the Model Confidence Set removes only OLS, gradient boosting and the neural network.
 
-On the other two spreads there is almost nothing. For the end-of-month Baa spread the best model (`{python} M.NAMES[best_eom]`) reaches `{python} f"{LE.loc[best_eom, 'R²_OS vs RW (%)']:.1f}"`%, and the confidence set cannot reject even the random walk. For the GZ spread the average of the models reaches `{python} f"{G.loc['mean_ml', 'R²_OS vs RW (%)']:.1f}"`% (Clark–West p = `{python} f"{G.loc['mean_ml', 'p (CW vs RW)']:.3f}"`) but does not beat the spread's own history (`{python} f"{G.loc['mean_ml', 'R²_OS vs AR (%)']:.1f}"`% against AR, p = `{python} f"{G.loc['mean_ml', 'p (DM vs AR)']:.2f}"`). At three months the monthly-average Baa spread keeps a small edge (lasso `{python} f"{SUM[('BAA_SPREAD', 3)].loc['lasso', 'R²_OS vs RW (%)']:.1f}"`%), and at six months nothing beats the random walk for any spread (appendix tables). Throughout, the kitchen-sink OLS and the neural network do worst, the familiar cost of fitting many parameters to a few hundred noisy observations.
+On the other two spreads there is almost nothing. For the end-of-month Baa spread the best model (`{python} M.NAMES[best_eom]`) reaches `{python} f"{LE.loc[best_eom, 'R²_OS vs RW (%)']:.1f}"`%, and the confidence set cannot reject even the random walk. For the GZ spread the average of the models reaches `{python} f"{G.loc['mean_ml', 'R²_OS vs RW (%)']:.1f}"`% (Clark–West p = `{python} f"{G.loc['mean_ml', 'p (CW vs RW)']:.3f}"`) but does not beat the spread's own history (`{python} f"{G.loc['mean_ml', 'R²_OS vs AR (%)']:.1f}"`% against AR, p = `{python} f"{G.loc['mean_ml', 'p (DM vs AR)']:.2f}"`). At three months the best result on any spread is `{python} f"{max(SUM[(t, 3)]['R²_OS vs RW (%)'].max() for t in SHORT):.1f}"`%, and at six months nothing beats the random walk for any spread (appendix tables). Throughout, the kitchen-sink OLS and the neural network do worst, the familiar cost of fitting many parameters to a few hundred noisy observations.
 
 ## Why the monthly-average spread looks predictable
 
@@ -156,14 +156,14 @@ spr = C.load_spreads().loc["1986":]
 ac = {c: spr[c].diff().autocorr() for c in spr}
 ```
 
-The data fit this exactly: since 1986 the first-order autocorrelation of monthly changes is `{python} f"{ac['BAA_SPREAD']:.2f}"` for the monthly-average Baa spread but `{python} f"{ac['BAA_EOM']:.2f}"` for the same spread measured at month end. The predictors the models lean on confirm it: the most-used are the other spread's latest change, the latest change in the Baa yield itself, stock prices and dividend yields, all of which describe where markets ended the month.
+The data fit this exactly: since 1986 the first-order autocorrelation of monthly changes is `{python} f"{ac['BAA_SPREAD']:.2f}"` for the monthly-average Baa spread but `{python} f"{ac['BAA_EOM']:.2f}"` for the same spread measured at month end. The predictors the models lean on confirm it: the most-used are stock prices and dividend yields, the spread's own latest change and the latest change in the Baa yield, all of which describe where markets stood late in the month.
 
 ```{python}
 #| label: fig-importance
 #| fig-cap: "What the models use for the monthly-average Baa spread (one month ahead): random-forest importance averaged over the annual refits."
-names = {"other_spread_chg": "GZ spread, last change", "md_S&P 500": "S&P 500 return", "md_S&P div yield": "S&P dividend yield",
-         "own_chg_1": "Own last change", "md_BAA": "Baa yield, change", "ANFCI": "Adjusted NFCI", "own_chg_2": "Own change, t−1",
-         "md_GS1": "1-year yield, change", "other_spread": "GZ spread, level", "own_level": "Own level", "md_CP3Mx": "3-month CP rate",
+names = {"other_spread_chg": "GZ spread, last change (lagged)", "md_S&P 500": "S&P 500 return", "md_S&P div yield": "S&P dividend yield",
+         "own_chg_1": "Own last change", "md_BAA": "Baa yield, change", "ANFCI": "Adjusted NFCI", "NFCI": "Chicago Fed NFCI", "own_chg_2": "Own change, t−1",
+         "md_GS1": "1-year yield, change", "other_spread": "GZ spread, level (lagged)", "own_level": "Own level", "md_CP3Mx": "3-month CP rate",
          "md_COMPAPFFx": "CP – fed funds", "md_CMRMTSPLx": "Real retail sales", "md_BAAFFM": "Baa – fed funds", "STLFSI": "St. Louis stress index"}
 top = (imp[(imp["target"] == "BAA_SPREAD") & (imp["horizon"] == 1)].groupby("predictor")["rf_importance"].mean()
        .sort_values(ascending=False).head(10).rename("Importance").reset_index())
@@ -231,6 +231,9 @@ def memmel(a, b):
 
 T = timing.set_index("Strategy")
 p_sharpe = memmel(R["ar"].to_numpy(), R["rw"].to_numpy())
+hold_ar = (g1["level"] / 12 - E.DURATION * g1["ar"]) > 0
+net_ar = R["ar"].to_numpy() - COST * hold_ar.astype(int).diff().abs().fillna(0).to_numpy()
+p_sharpe_net = memmel(net_ar, R["rw"].to_numpy())
 sub = []
 for lab, mask in (("1995–2007", g1["date"] < "2008-01-01"), ("2008–2009", (g1["date"] >= "2008-01-01") & (g1["date"] < "2010-01-01")),
                   ("2010–2026", g1["date"] >= "2010-01-01"), ("Excluding 2008–09", (g1["date"] < "2008-01-01") | (g1["date"] >= "2010-01-01"))):
@@ -241,7 +244,7 @@ sub = pd.DataFrame(sub)
 dur = {D: (lambda a, b: (np.sqrt(12) * a.mean() / a.std(), np.sqrt(12) * b.mean() / b.std()))(E.credit_timing(g1, "ar", D), E.credit_timing(g1, "rw", D)) for D in (5, 8, 10)}
 ```
 
-The winner is the simplest model. Driven only by the spread's own recent changes, the rule exits credit after spreads have started to widen and returns once they stabilise. It raises the Sharpe ratio from `{python} f"{T.loc['Buy and hold credit', 'Sharpe ratio']:.2f}"` to `{python} f"{T.loc['Own history (AR)', 'Sharpe ratio']:.2f}"` (Jobson–Korkie–Memmel test, one-sided p = `{python} f"{p_sharpe:.3f}"`) and cuts the worst month from `{python} f"{T.loc['Buy and hold credit', 'Worst month (%)']:.1f}"`% to `{python} f"{T.loc['Own history (AR)', 'Worst month (%)']:.1f}"`%, while staying invested `{python} f"{T.loc['Own history (AR)', 'Months in credit (%)']:.0f}"`% of the time. After a 25 basis-point cost for every switch the Sharpe ratio is `{python} f"{T.loc['Own history (AR)', 'Sharpe after costs']:.2f}"`. The machine-learning models add nothing on top: their extra predictors make the rule switch more without avoiding more losses.
+The winner is the simplest model. Driven only by the spread's own recent changes, the rule exits credit after spreads have started to widen and returns once they stabilise. It raises the Sharpe ratio from `{python} f"{T.loc['Buy and hold credit', 'Sharpe ratio']:.2f}"` to `{python} f"{T.loc['Own history (AR)', 'Sharpe ratio']:.2f}"` (Jobson–Korkie–Memmel test, one-sided p = `{python} f"{p_sharpe:.3f}"`) and cuts the worst month from `{python} f"{T.loc['Buy and hold credit', 'Worst month (%)']:.1f}"`% to `{python} f"{T.loc['Own history (AR)', 'Worst month (%)']:.1f}"`%, while staying invested `{python} f"{T.loc['Own history (AR)', 'Months in credit (%)']:.0f}"`% of the time. After a 25 basis-point cost for every switch the Sharpe ratio is `{python} f"{T.loc['Own history (AR)', 'Sharpe after costs']:.2f}"`, and the gain over buy and hold is no longer significant (p = `{python} f"{p_sharpe_net:.2f}"`); what remains is the smaller worst month. The machine-learning models add nothing on top: their extra predictors make the rule switch more without avoiding more losses.
 
 ```{python}
 #| label: tbl-robust
@@ -265,11 +268,13 @@ alt.Chart(w).mark_line(strokeWidth=1.6).encode(
 
 # Conclusion
 
-Thirteen models and 145 real-time predictors do not forecast month-ahead changes in tradable US credit spreads better than a random walk or the spread's own history. The apparent exception, a lasso explaining over a quarter of the variation in Moody's monthly Baa spread, comes from forecasting a monthly average and disappears on the end-of-month spread. That finding is the main methodological contribution: forecasting studies that use time-averaged financial series should check the result on point-in-time data before reporting it.
+Thirteen models and 145 real-time predictors do not forecast month-ahead changes in tradable US credit spreads better than a random walk or the spread's own history. The apparent exception, a lasso explaining 15% of the variation in Moody's monthly Baa spread (11% from the spread's own history alone), comes from forecasting a monthly average and disappears on the end-of-month spread. That finding is the main methodological contribution: forecasting studies that use time-averaged financial series should check the result on point-in-time data before reporting it.
 
-The useful signal is in the spread's own momentum. A rule fixed in advance that holds credit only when carry outweighs the expected widening improves the risk-adjusted return of a corporate-bond position significantly before costs, mostly by avoiding the worst months, and the result holds across subperiods and duration assumptions. Trading costs eat part of the gain (a Sharpe ratio of `{python} f"{T.loc['Own history (AR)', 'Sharpe after costs']:.2f}"` against `{python} f"{T.loc['Buy and hold credit', 'Sharpe ratio']:.2f}"` at 25 basis points per switch), so the case is strongest for investors who can move between credit and Treasuries cheaply, for example through futures or ETFs. For a credit portfolio this argues for simple, persistent risk signals over complex return forecasts.
+The useful signal is in the spread's own momentum. A rule fixed in advance that holds credit only when carry outweighs the expected widening improves the risk-adjusted return of a corporate-bond position significantly before costs, mostly by avoiding the worst months, and the result holds across subperiods and duration assumptions. Trading costs eat part of the gain (a Sharpe ratio of `{python} f"{T.loc['Own history (AR)', 'Sharpe after costs']:.2f}"` against `{python} f"{T.loc['Buy and hold credit', 'Sharpe ratio']:.2f}"` at 25 basis points per switch, a gain that is not statistically significant), so the case is strongest for investors who can move between credit and Treasuries cheaply, for example through futures or ETFs. For a credit portfolio this argues for simple, persistent risk signals over complex return forecasts.
 
-**Limitations.** Macro data are the latest vintage rather than what was known in real time, which if anything favours the macro-heavy models. Returns are approximated from spread changes with a fixed duration rather than taken from a bond index, and the ICE BofA index data that would allow exact returns are no longer freely available. The end-of-month Baa series starts in 1986, so its training window is shorter than for the other spreads.
+**Limitations.** Macro data are the latest vintage rather than what was known in real time, which if anything favours the macro-heavy models. Returns are approximated from spread changes with a fixed duration rather than taken from a bond index, and the ICE BofA index data that would allow exact returns are no longer freely available. The GZ spread itself is published about a month late, so forecasts *of* the GZ spread start from a level that was not yet public at the end of the month and could not have been traded. The end-of-month Baa series starts in 1986, so its training window is shorter than for the other spreads.
+
+**Correction, December 2026.** An earlier version reported that the lasso explained 27% of the change in the monthly-average Baa spread and beat the spread's own history significantly. That run used the GZ spread as a predictor in the same month, although the Federal Reserve publishes it about a month later. With the publication lag applied, as it already was for the excess bond premium from the same release, the figure is 15% and the advantage over the AR model is not significant. The conclusions about end-of-month spreads and the momentum rule before costs are unchanged; the momentum rule uses only the spread's own history and was not affected.
 
 # References {.unnumbered}
 
